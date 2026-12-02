@@ -34,12 +34,14 @@ nonisolated enum TutorialPage: Int, CaseIterable, Identifiable {
 /// finishes the tutorial.
 struct TutorialView: View {
     let store: PlanditStore
+    /// Nil without the server: then there's no username step.
+    var friends: FriendsModel?
     let onFinish: (TutorialOutcome) -> Void
     @State private var page: TutorialPage = .share
     @State private var step: Step = .pages
 
-    /// The info pages, then what the person likes, then saving a first place.
-    private enum Step { case pages, preferences, tryIt }
+    /// The info pages, a username (with an account), what the person likes, then saving a first place.
+    private enum Step { case pages, username, preferences, tryIt }
     @State private var isTurning = false
     @AccessibilityFocusState private var focusedTitle: TutorialPage?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -50,6 +52,11 @@ struct TutorialView: View {
             switch step {
             case .pages:
                 pages
+            case .username:
+                if let friends {
+                    TutorialUsernameView(friends: friends) { go(to: .preferences) }
+                        .transition(.opacity)
+                }
             case .preferences:
                 TutorialPreferencesView(store: store) { go(to: .tryIt) }
                     .transition(.opacity)
@@ -87,7 +94,7 @@ struct TutorialView: View {
             BrandLockup(markSize: 32)
             Spacer(minLength: Space.sm)
             if step == .pages {
-            Button { go(to: .preferences) } label: {
+            Button { leavePages() } label: {
                 Text("Skip")
                     .font(.label)
                     .foregroundStyle(.ink)
@@ -108,6 +115,15 @@ struct TutorialView: View {
         .padding(.vertical, Space.xs)
     }
 
+    /// After the info pages: a username first, unless there's no account or it already has one.
+    private func leavePages() {
+        guard let friends else { return go(to: .preferences) }
+        Task {
+            if !friends.hasLoaded { await friends.refresh() }
+            go(to: friends.username == nil ? .username : .preferences)
+        }
+    }
+
     private func go(to next: Step) {
         withAnimation(reduceMotion ? nil : .snappy) { step = next }
     }
@@ -115,7 +131,7 @@ struct TutorialView: View {
     private func advance() {
         // A second tap while the page turns would otherwise skip the next page unread.
         guard !isTurning else { return }
-        guard let next = page.next else { return go(to: .preferences) }
+        guard let next = page.next else { return leavePages() }
         isTurning = true
         withAnimation(reduceMotion ? nil : .snappy) { page = next }
         // The paged TabView slides in UIKit, out of reach of an animation's completion, so hold

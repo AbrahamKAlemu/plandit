@@ -89,12 +89,12 @@ private struct AccountGate: View {
                     .transition(.opacity)
             case .tutorial:
                 if let session {
-                    TutorialView(store: session.store) { finishTutorial($0, userID: session.userID) }
+                    TutorialView(store: session.store, friends: session.friends) { finishTutorial($0, userID: session.userID) }
                         .transition(.opacity)
                 }
             case .app:
                 if let session {
-                    PlanditRoot(store: session.store, sync: session.sync, groups: session.groups, appearance: appearance, router: router)
+                    PlanditRoot(store: session.store, sync: session.sync, groups: session.groups, friends: session.friends, appearance: appearance, router: router)
                         .transition(.opacity)
                 }
             }
@@ -193,6 +193,7 @@ private struct PlanditRoot: View {
     let store: PlanditStore
     let sync: SyncCoordinator?
     let groups: GroupPlanStore?
+    let friends: FriendsModel?
     let appearance: AppearanceSettings
     let router: SheetRouter
     @Environment(\.scenePhase) private var scenePhase
@@ -206,6 +207,8 @@ private struct PlanditRoot: View {
             .environment(router)
             // nil for a local-only account: the join sheet then says group plans need an account.
             .environment(groups)
+            // nil for a local-only account: Profile → Friends then says friends need an account.
+            .environment(friends)
             .environment(messages)
             .onChange(of: groups.map(ObjectIdentifier.init), initial: true) {
                 if let groups { messages.listen(to: groups) }

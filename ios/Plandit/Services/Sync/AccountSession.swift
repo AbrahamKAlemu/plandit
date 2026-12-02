@@ -11,16 +11,19 @@ final class AccountSession {
     let isNewAccount: Bool
     /// This account's group plans (mode 3); nil without the server (a local-only account).
     private(set) var groups: GroupPlanStore?
+    /// This account's friends; nil without the server (a local-only account).
+    private(set) var friends: FriendsModel?
     private let storage: SnapshotStore
 
     init(userID: String, store: PlanditStore, sync: SyncCoordinator?, storage: SnapshotStore, isNewAccount: Bool = false,
-         groups: GroupPlanStore? = nil) {
+         groups: GroupPlanStore? = nil, friends: FriendsModel? = nil) {
         self.userID = userID
         self.store = store
         self.sync = sync
         self.storage = storage
         self.isNewAccount = isNewAccount
         self.groups = groups
+        self.friends = friends
     }
 
     /// `-skipAuth`: the pre-account file with its sample data, no network at all.
@@ -43,8 +46,17 @@ final class AccountSession {
                 store.requestClient = FakePlanRequests(sharing: sharing, clashes: next == "clash")
             }
         }
-        #endif
+        // `-fakeFriends` (or `-fakeFriends named`, which already has a username): friends without
+        // the server (`FakeFriendsService`).
+        var friends: FriendsModel?
+        if let index = CommandLine.arguments.firstIndex(of: "-fakeFriends") {
+            let next = CommandLine.arguments.indices.contains(index + 1) ? CommandLine.arguments[index + 1] : ""
+            friends = FriendsModel(service: FakeFriendsService(username: next == "named" ? "you.test" : nil))
+        }
+        return AccountSession(userID: userID, store: store, sync: nil, storage: .default, friends: friends)
+        #else
         return AccountSession(userID: userID, store: store, sync: nil, storage: .default)
+        #endif
     }
 
     #if DEBUG
@@ -160,7 +172,8 @@ final class AccountSession {
         }
         // Saves made before signing in mean this person has used Plandit already.
         let isNewAccount = decision.seedsNewAccount && legacyPosts.isEmpty
-        return AccountSession(userID: user.id, store: store, sync: sync, storage: storage, isNewAccount: isNewAccount, groups: groups)
+        return AccountSession(userID: user.id, store: store, sync: sync, storage: storage, isNewAccount: isNewAccount, groups: groups,
+                              friends: FriendsModel(service: FriendsClient(api: api)))
     }
 
     /// Detaches the store from the file, the sync and the events API. Idempotent; the session is

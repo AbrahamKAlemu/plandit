@@ -6,6 +6,7 @@ struct ProfileSheet: View {
     @Environment(PlanditStore.self) private var store
     @Environment(AppearanceSettings.self) private var appearance
     @Environment(AccountModel.self) private var account
+    @Environment(FriendsModel.self) private var friends: FriendsModel?
     @State private var isConfirmingDelete = false
 
     var body: some View {
@@ -32,6 +33,7 @@ struct ProfileSheet: View {
         }
         .background(Color.surface)
         .toolbar(.hidden, for: .navigationBar)
+        .task { await friends?.refresh() }
     }
 
     /// What the map behind Profile shows, so the header isn't bare at the peek: "19 places visited ·
@@ -87,6 +89,8 @@ struct ProfileSheet: View {
         return VStack(alignment: .leading, spacing: Space.sm) {
             SectionTitle("Preferences")
             VStack(spacing: 0) {
+                preferenceRow(.users, "Friends", friendsSummary) { FriendsScreen() }
+                Hairline().padding(.leading, 52)
                 preferenceRow(.house, "Home base", profile.homeBase.isEmpty ? "Not set" : profile.homeBase) { HomeBaseScreen() }
                 Hairline().padding(.leading, 52)
                 preferenceRow(.wallet, "Default budget", "\(profile.defaultBudget.wholeDollarsText) per person") { BudgetScreen() }
@@ -223,6 +227,21 @@ struct ProfileSheet: View {
             return AuthCopy.signedInAs(email)
         }
         return AuthCopy.signedInWithApple
+    }
+
+    /// "@sofia.m · 3 friends", "2 requests", "Choose a username", or "Sign in to add friends".
+    private var friendsSummary: String {
+        guard let friends else { return "Sign in to add friends" }
+        let overview = friends.overview
+        var parts: [String] = []
+        if let username = overview.username { parts.append("@\(username)") }
+        if !overview.incoming.isEmpty {
+            parts.append(overview.incoming.count == 1 ? "1 request" : "\(overview.incoming.count) requests")
+        } else if !overview.friends.isEmpty {
+            parts.append(overview.friends.count == 1 ? "1 friend" : "\(overview.friends.count) friends")
+        }
+        if parts.isEmpty { return overview.username == nil && friends.hasLoaded ? "Choose a username" : "Find friends by username" }
+        return parts.joined(separator: " · ")
     }
 
     /// "Food, Coffee and 2 more" or "Not set".
