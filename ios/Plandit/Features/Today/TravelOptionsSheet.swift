@@ -98,9 +98,7 @@ struct TravelOptionsSheet: View {
                             withAnimation(.snappy) { today.chooseTravelForRestOfDay(leg.mode) }
                         } label: {
                             Text(Self.restOfDayTitle(leg.mode))
-                                .font(.label)
-                                .foregroundStyle(.ink)
-                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .textAction()
                         }
                         .accessibilityIdentifier("travel-rest-of-day")
                     }

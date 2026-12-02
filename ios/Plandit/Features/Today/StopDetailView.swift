@@ -104,9 +104,7 @@ struct StopDetailView: View {
                                 withAnimation(.snappy) { today.remove(stop.id) }
                             } label: {
                                 Text("Remove from plan")
-                                    .font(.label)
-                                    .foregroundStyle(.error)
-                                    .frame(maxWidth: .infinity, minHeight: 44)
+                                    .textAction(.destructive)
                             }
                             .accessibilityIdentifier("remove-from-plan")
                         }

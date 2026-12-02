@@ -47,7 +47,45 @@ final class TutorialFlowTests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.35)
     }
 
-    @MainActor func testSkipOnTheFirstPageOpensTheMapAndARelaunchDoesNotRepeatIt() {
+    /// The step before the last: "What do you like?", with the picker.
+    @MainActor private func waitForPreferences(_ app: XCUIApplication) {
+        XCTAssertTrue(app.staticTexts["tutorial-preferences-title"].waitForExistence(timeout: 5), "what do you like?")
+        XCTAssertTrue(app.buttons["prefer-food"].exists)
+        XCTAssertTrue(app.buttons["drink-matcha"].exists)
+    }
+
+    /// Passes "What do you like?" with Skip this, then waits for the last step.
+    @MainActor private func waitForTryIt(_ app: XCUIApplication) {
+        waitForPreferences(app)
+        app.buttons["tutorial-preferences-skip"].tap()
+        waitForSaveStep(app)
+    }
+
+    /// The last step is on screen: "Save your first place", with a link field.
+    @MainActor private func waitForSaveStep(_ app: XCUIApplication) {
+        XCTAssertTrue(app.staticTexts["tutorial-try-title"].waitForExistence(timeout: 5), "the last step: save a place")
+        XCTAssertEqual(app.staticTexts["tutorial-try-title"].label, "Save your first place")
+        XCTAssertTrue(app.textFields["tutorial-link"].exists)
+        XCTAssertFalse(app.buttons["plan-button"].exists, "not on the map yet")
+    }
+
+    /// The real action: paste a link, Plandit finds the place (`-fakeExtraction match` finds Levain
+    /// Bakery), add it to today. This is what finishes the tutorial.
+    @MainActor private func saveAPlaceAndAddItToToday(_ app: XCUIApplication) {
+        let field = app.textFields["tutorial-link"]
+        field.tap()
+        field.typeText("https://www.tiktok.com/@uws.snacks/video/7400000000000000099")
+        app.buttons["tutorial-save"].tap()
+        let title = app.staticTexts["tutorial-try-title"]
+        let foundTitle = expectation(for: NSPredicate(format: "label BEGINSWITH 'Found'"), evaluatedWith: title)
+        let waited = XCTWaiter().wait(for: [foundTitle], timeout: 10)
+        XCTAssertEqual(waited, .completed, "Plandit found the place: \(title.label)")
+        XCTAssertEqual(title.label, "Found Levain Bakery")
+        app.buttons["tutorial-add-to-today"].tap()
+        XCTAssertTrue(app.buttons["plan-button"].waitForExistence(timeout: 5), "then the map")
+    }
+
+    @MainActor func testSkipGoesToTheLastStepAndNotNowEndsTheTour() {
         let app = launch(["-resetTutorial", "-showTutorial"])
         let skip = app.buttons["tutorial-skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 10))
@@ -55,53 +93,111 @@ final class TutorialFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["plan-button"].exists, "the tutorial comes before the map")
 
         skip.tap()
-        XCTAssertTrue(app.buttons["plan-button"].waitForExistence(timeout: 5), "Skip goes straight to the map")
-        XCTAssertFalse(skip.exists)
+        waitForTryIt(app)
+        XCTAssertFalse(app.buttons["tutorial-skip"].exists, "the last step has no Skip")
+        app.buttons["tutorial-later"].tap()
+        XCTAssertTrue(app.buttons["plan-button"].waitForExistence(timeout: 5), "Not now opens the map")
 
-        // Still counted as a brand-new account, but this phone remembers it was finished.
+        // Not now ends the tour, even with nothing saved: it doesn't come back.
+        app.terminate()
+        let relaunched = launch(["-showTutorial"])
+        XCTAssertTrue(relaunched.buttons["plan-button"].waitForExistence(timeout: 10))
+        XCTAssertFalse(relaunched.buttons["tutorial-skip"].exists, "a relaunch doesn't repeat the tour")
+    }
+
+    @MainActor func testSavingAPlaceFinishesTheTourForGood() {
+        let app = launch(["-resetTutorial", "-showTutorial", "-resetData", "-fakeExtraction", "match"])
+        let skip = app.buttons["tutorial-skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitUntilHittable(skip))
+        skip.tap()
+        waitForTryIt(app)
+        saveAPlaceAndAddItToToday(app)
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Levain Bakery'")).firstMatch.waitForExistence(timeout: 5),
+                      "Levain is in today's plan")
+
         app.terminate()
         let relaunched = launch(["-showTutorial"])
         XCTAssertTrue(relaunched.buttons["plan-button"].waitForExistence(timeout: 10))
         XCTAssertFalse(relaunched.buttons["tutorial-skip"].exists, "a relaunch never repeats the tutorial")
     }
 
-    @MainActor func testSkipOnTheSecondPageOpensTheMapAndARelaunchDoesNotRepeatIt() {
-        skipsFromPage(2)
+    @MainActor func testPickingFavoritesSavesThemToTheProfile() {
+        let app = launch(["-resetTutorial", "-showTutorial", "-resetData", "-startDetent", "large"])
+        let skip = app.buttons["tutorial-skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitUntilHittable(skip))
+        skip.tap()
+        waitForPreferences(app)
+
+        app.buttons["prefer-food"].tap()
+        app.buttons["drink-matcha"].tap()
+        XCTAssertTrue(app.buttons["prefer-food"].isSelected)
+        XCTAssertTrue(app.buttons["drink-matcha"].isSelected)
+        // Budget comes first on the step, so the slider is on screen without scrolling.
+        let slider = app.sliders["prefer-budget"]
+        XCTAssertTrue(waitUntilHittable(slider))
+        slider.adjust(toNormalizedSliderPosition: 0.1)
+        XCTAssertFalse((slider.value as? String ?? "").contains("$60"), "the slider moved: \(slider.value ?? "")")
+        app.buttons["tutorial-preferences-continue"].tap()
+        waitForSaveStep(app)
+        app.buttons["tutorial-later"].tap()
+
+        XCTAssertTrue(app.buttons["plan-button"].waitForExistence(timeout: 5))
+        app.buttons["Profile"].firstMatch.tap()
+        let favorites = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Favorites'")).firstMatch
+        XCTAssertTrue(favorites.waitForExistence(timeout: 5))
+        UITestScrolling.scrollIntoView(favorites, in: app)
+        XCTAssertTrue(favorites.label.contains("Food and Matcha"), favorites.label)
+        let budget = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Default budget'")).firstMatch
+        XCTAssertFalse(budget.label.contains("$60"), "the slider changed the budget: \(budget.label)")
+
+        // Favorites can be changed later in Profile.
+        favorites.tap()
+        XCTAssertTrue(app.navigationBars["Favorites"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["prefer-food"].isSelected)
+        XCTAssertFalse(app.sliders["prefer-budget"].exists, "budget has its own row in Profile")
     }
 
-    @MainActor func testSkipOnTheLastPageOpensTheMapAndARelaunchDoesNotRepeatIt() {
-        skipsFromPage(3)
-    }
-
-    /// Continue to `number`, then one tap on Skip closes the whole tutorial for good.
-    @MainActor private func skipsFromPage(_ number: Int) {
+    @MainActor func testSkipOnTheLastPageGoesToTheLastStep() {
         let app = launch(["-resetTutorial", "-showTutorial"])
         let continueButton = app.buttons["tutorial-continue"]
         XCTAssertTrue(continueButton.waitForExistence(timeout: 10))
-        for earlier in 1..<number {
+        for earlier in 1..<3 {
             waitForPage(earlier, in: app)
             continueButton.tap()
         }
-        waitForPage(number, in: app)
-
+        waitForPage(3, in: app)
         app.buttons["tutorial-skip"].tap()
-        XCTAssertTrue(app.buttons["plan-button"].waitForExistence(timeout: 5), "Skip goes straight to the map")
-        XCTAssertFalse(app.buttons["tutorial-skip"].exists)
+        waitForTryIt(app)
+    }
 
-        app.terminate()
-        let relaunched = launch(["-showTutorial"])
-        XCTAssertTrue(relaunched.buttons["plan-button"].waitForExistence(timeout: 10))
-        XCTAssertFalse(relaunched.buttons["tutorial-skip"].exists, "a relaunch never repeats the tutorial")
+    @MainActor func testALinkThatIsntAPlacePostSaysSo() {
+        let app = launch(["-resetTutorial", "-showTutorial"])
+        let skip = app.buttons["tutorial-skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitUntilHittable(skip))
+        skip.tap()
+        waitForTryIt(app)
+        let field = app.textFields["tutorial-link"]
+        field.tap()
+        field.typeText("not a link")
+        app.buttons["tutorial-save"].tap()
+        XCTAssertTrue(app.staticTexts["tutorial-link-error"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.textFields["tutorial-link"].exists, "still on the last step")
     }
 
     /// Signing out keeps the record, so "never shown again" doesn't hang on anything else. Only
     /// deleting the account forgets it.
     @MainActor func testSigningOutKeepsTheFinishedRecord() {
-        let app = launch(["-resetTutorial", "-showTutorial", "-startTab", "profile", "-startDetent", "large"])
+        let app = launch(["-resetTutorial", "-showTutorial", "-resetData", "-fakeExtraction", "match", "-startDetent", "large"])
         let skip = app.buttons["tutorial-skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 10))
         XCTAssertTrue(waitUntilHittable(skip))
         skip.tap()
+        waitForTryIt(app)
+        saveAPlaceAndAddItToToday(app)
+        app.buttons["Profile"].firstMatch.tap()
 
         // Profile → Account → Sign out, below the stats and recent plans.
         let signOut = app.buttons["sign-out"]
@@ -118,7 +214,7 @@ final class TutorialFlowTests: XCTestCase {
         XCTAssertFalse(relaunched.buttons["tutorial-skip"].exists, "signing out didn't erase the finished record")
     }
 
-    @MainActor func testContinueWalksThroughThreePagesThenOpensTheMap() {
+    @MainActor func testContinueWalksThroughThreePagesThenTheLastStep() {
         let app = launch(["-resetTutorial", "-showTutorial"])
         let continueButton = app.buttons["tutorial-continue"]
         XCTAssertTrue(continueButton.waitForExistence(timeout: 10))
@@ -140,7 +236,7 @@ final class TutorialFlowTests: XCTestCase {
 
             continueButton.tap()
         }
-        XCTAssertTrue(app.buttons["plan-button"].waitForExistence(timeout: 5), "the last Continue opens the map")
+        waitForTryIt(app)
         XCTAssertFalse(continueButton.exists)
     }
 
@@ -160,7 +256,7 @@ final class TutorialFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["plan-button"].exists, "page 3 is shown, not skipped")
 
         continueButton.tap()
-        XCTAssertTrue(app.buttons["plan-button"].waitForExistence(timeout: 5))
+        waitForTryIt(app)
     }
 
     /// At the largest accessibility text size the words come first: the drawing steps aside.

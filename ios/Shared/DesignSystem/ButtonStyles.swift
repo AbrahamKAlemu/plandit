@@ -51,3 +51,29 @@ private extension View {
             .animation(.snappy(duration: 0.2), value: isPressed)
     }
 }
+
+/// The third rung under `.primary` and `.secondary`: a text-only action, full width with a 44 pt
+/// target. `.standard` (ink) for a real but lesser action, `.quiet` (muted) for "not now" choices
+/// like Skip or Not now, `.destructive` (error) for Remove and Stop sharing.
+enum TextActionKind {
+    case standard, quiet, destructive
+
+    var color: Color {
+        switch self {
+        case .standard: .ink
+        case .quiet: .inkMuted
+        case .destructive: .error
+        }
+    }
+}
+
+extension View {
+    /// Style a button's label (or the button) as a text action. See `TextActionKind`.
+    func textAction(_ kind: TextActionKind = .standard) -> some View {
+        self
+            .font(.label)
+            .foregroundStyle(kind.color)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
+    }
+}

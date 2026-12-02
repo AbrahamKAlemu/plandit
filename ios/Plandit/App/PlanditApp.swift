@@ -89,12 +89,12 @@ private struct AccountGate: View {
                     .transition(.opacity)
             case .tutorial:
                 if let session {
-                    TutorialView { finishTutorial(userID: session.userID) }
+                    TutorialView(store: session.store, friends: session.friends) { finishTutorial($0, userID: session.userID) }
                         .transition(.opacity)
                 }
             case .app:
                 if let session {
-                    PlanditRoot(store: session.store, sync: session.sync, groups: session.groups, appearance: appearance, router: router)
+                    PlanditRoot(store: session.store, sync: session.sync, groups: session.groups, friends: session.friends, appearance: appearance, router: router)
                         .transition(.opacity)
                 }
             }
@@ -157,9 +157,22 @@ private struct AccountGate: View {
         session = next
     }
 
-    /// Skip, or Continue on the last page: remember it for this account on this phone, then the map.
-    private func finishTutorial(userID: String) {
-        tutorial.recordFinished(userID: userID)
+    /// The tutorial's last step ended: it's finished for this account on this phone. Saving a place
+    /// opens where that place is; "Not now" opens the map (Today's empty state offers "Paste a link").
+    private func finishTutorial(_ outcome: TutorialOutcome, userID: String) {
+        switch outcome {
+        case .addedToToday:
+            tutorial.recordFinished(userID: userID)
+            router.show(.today)
+        case .saved(let id):
+            tutorial.recordFinished(userID: userID)
+            router.showPost(id)
+        case .savedOnly:
+            tutorial.recordFinished(userID: userID)
+            router.show(.saved)
+        case .later:
+            tutorial.recordFinished(userID: userID)
+        }
         withAnimation(.easeInOut(duration: 0.25)) { showsTutorial = false }
     }
 
@@ -180,6 +193,7 @@ private struct PlanditRoot: View {
     let store: PlanditStore
     let sync: SyncCoordinator?
     let groups: GroupPlanStore?
+    let friends: FriendsModel?
     let appearance: AppearanceSettings
     let router: SheetRouter
     @Environment(\.scenePhase) private var scenePhase
@@ -193,6 +207,8 @@ private struct PlanditRoot: View {
             .environment(router)
             // nil for a local-only account: the join sheet then says group plans need an account.
             .environment(groups)
+            // nil for a local-only account: Profile → Friends then says friends need an account.
+            .environment(friends)
             .environment(messages)
             .onChange(of: groups.map(ObjectIdentifier.init), initial: true) {
                 if let groups { messages.listen(to: groups) }

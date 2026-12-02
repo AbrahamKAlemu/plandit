@@ -1734,6 +1734,7 @@ final class PlanditStore {
         var travel: TravelPreference
         var extras: Double
         var done: Set<UUID>
+        var favorites: Set<PlaceCategory>
     }
 
     /// Saved posts checked off today, even if they've since left the plan. Not suggested again
@@ -1783,13 +1784,16 @@ final class PlanditStore {
             budget: profile.defaultBudget,
             travel: travelPreference,
             extras: today.extras.total,
-            done: done
+            done: done,
+            favorites: profile.likedCategories
         )
         guard key != suggestionKey else { return }
         // "It's later now…" explains the cards it came with; once the time slot moves on, it goes.
         if let previous = suggestionKey, previous.slot != key.slot, suggestionNotice != nil { suggestionNotice = nil }
         suggestionKey = key
-        let next = PlanSuggester(planner: DayPlanner(travel: travelPreference)).suggestions(
+        var suggester = PlanSuggester(planner: DayPlanner(travel: travelPreference))
+        suggester.favorites = profile.likedCategories
+        let next = suggester.suggestions(
             posts: saved,
             excluding: done,
             start: start,

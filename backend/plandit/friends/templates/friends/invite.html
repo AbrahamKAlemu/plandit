@@ -1,0 +1,32 @@
+{% extends "shares/base.html" %}
+{% block title %}{% if name %}{{ name }}{% else %}A friend{% endif %} invited you · Plandit{% endblock %}
+{% block meta %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Plandit">
+  <meta property="og:title" content="{% if name %}{{ name }}{% else %}A friend{% endif %} wants to plan days with you on Plandit">
+  <meta property="og:description" content="Open this link in Plandit to be friends.">
+  <meta property="og:image" content="https://plandit.app/images/route-map-804.png">
+{% endblock %}
+{% block style %}
+    .card { margin-top: 24px; padding: 26px 22px; border-radius: 28px; color: var(--ink);
+      background: linear-gradient(150deg, var(--lime) 0%, #8ff0a0 45%, var(--green) 100%); }
+    .kicker { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+    h1 { margin: 8px 0 6px; font-size: clamp(28px, 8vw, 38px); line-height: 1.05; letter-spacing: -.03em; }
+    .handle { font-weight: 700; opacity: .75; }
+    ol { margin: 22px 0 0; padding-left: 22px; color: var(--on-dark); font-size: 17px; }
+    li { margin: 8px 0; }
+    .url { word-break: break-all; font-family: ui-monospace, Menlo, monospace; font-size: 14px; color: var(--on-dark-muted); }
+{% endblock %}
+{% block content %}
+  <a class="brand" href="https://plandit.app"><img src="https://plandit.app/images/logo-mark-app-icon.png" width="28" height="28" alt=""><span>Pland<span>it</span></span></a>
+  <section class="card">
+    <div class="kicker">Friend invite</div>
+    <h1>{% if name %}{{ name }}{% else %}A friend{% endif %} wants to plan days with you</h1>
+    {% if username %}<div class="handle">@{{ username }}</div>{% endif %}
+  </section>
+  <ol>
+    <li>Get Plandit on your iPhone and sign in.</li>
+    <li>Copy this link, then go to Profile → Friends → Paste invite link.</li>
+  </ol>
+  <p class="url">{{ url }}</p>
+{% endblock %}

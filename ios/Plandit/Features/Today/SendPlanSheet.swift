@@ -128,9 +128,7 @@ struct SendPlanSheet: View {
                     Task { await stop() }
                 } label: {
                     Text("Stop sharing")
-                        .font(.label)
-                        .foregroundStyle(.error)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .textAction(.destructive)
                 }
                 .disabled(isWorking)
                 .accessibilityHint("The link stops working")

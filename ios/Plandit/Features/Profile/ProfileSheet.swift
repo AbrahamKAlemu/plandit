@@ -6,6 +6,7 @@ struct ProfileSheet: View {
     @Environment(PlanditStore.self) private var store
     @Environment(AppearanceSettings.self) private var appearance
     @Environment(AccountModel.self) private var account
+    @Environment(FriendsModel.self) private var friends: FriendsModel?
     @State private var isConfirmingDelete = false
 
     var body: some View {
@@ -32,6 +33,7 @@ struct ProfileSheet: View {
         }
         .background(Color.surface)
         .toolbar(.hidden, for: .navigationBar)
+        .task { await friends?.refresh() }
     }
 
     /// What the map behind Profile shows, so the header isn't bare at the peek: "19 places visited ·
@@ -87,9 +89,13 @@ struct ProfileSheet: View {
         return VStack(alignment: .leading, spacing: Space.sm) {
             SectionTitle("Preferences")
             VStack(spacing: 0) {
+                preferenceRow(.users, "Friends", friendsSummary) { FriendsScreen() }
+                Hairline().padding(.leading, 52)
                 preferenceRow(.house, "Home base", profile.homeBase.isEmpty ? "Not set" : profile.homeBase) { HomeBaseScreen() }
                 Hairline().padding(.leading, 52)
                 preferenceRow(.wallet, "Default budget", "\(profile.defaultBudget.wholeDollarsText) per person") { BudgetScreen() }
+                Hairline().padding(.leading, 52)
+                preferenceRow(.coffee, "Favorites", Self.favoritesSummary(profile)) { FavoritesScreen() }
                 Hairline().padding(.leading, 52)
                 preferenceRow(.trainFront, "Preferred transportation", profile.travelModes) { TravelModesScreen() }
                 Hairline().padding(.leading, 52)
@@ -223,7 +229,29 @@ struct ProfileSheet: View {
         return AuthCopy.signedInWithApple
     }
 
-    private func preferenceRow<Destination: View>(
+    /// "@sofia.m · 3 friends", "2 requests", "Choose a username", or "Sign in to add friends".
+    private var friendsSummary: String {
+        guard let friends else { return "Sign in to add friends" }
+        let overview = friends.overview
+        var parts: [String] = []
+        if let username = overview.username { parts.append("@\(username)") }
+        if !overview.incoming.isEmpty {
+            parts.append(overview.incoming.count == 1 ? "1 request" : "\(overview.incoming.count) requests")
+        } else if !overview.friends.isEmpty {
+            parts.append(overview.friends.count == 1 ? "1 friend" : "\(overview.friends.count) friends")
+        }
+        if parts.isEmpty { return overview.username == nil && friends.hasLoaded ? "Choose a username" : "Find friends by username" }
+        return parts.joined(separator: " · ")
+    }
+
+    /// "Food, Coffee and 2 more" or "Not set".
+    static func favoritesSummary(_ profile: UserProfile) -> String {
+        let names = profile.favoriteCategories.map(\.label) + profile.favoriteDrinks.map(\.label)
+        guard !names.isEmpty else { return "Not set" }
+        return names.count <= 2 ? names.formatted(.list(type: .and)) : "\(names[0]), \(names[1]) and \(names.count - 2) more"
+    }
+
+        private func preferenceRow<Destination: View>(
         _ icon: Lucide, _ title: String, _ value: String, @ViewBuilder destination: @escaping () -> Destination
     ) -> some View {
         NavigationLink {

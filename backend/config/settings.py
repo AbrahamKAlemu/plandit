@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "plandit.plans",
     "plandit.waitlist",
     "plandit.shares",
+    "plandit.friends",
     "plandit.groups",
     "resolution",
 ]
@@ -165,6 +166,8 @@ REST_FRAMEWORK = {
         "waitlist": "10/min",
         "events": "120/min",
         "metrics": "30/min",
+        "friend_search": "60/min",
+        "friend_requests": "60/hour",
     },
     "COERCE_DECIMAL_TO_STRING": False,
 }

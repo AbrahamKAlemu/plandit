@@ -224,9 +224,7 @@ struct GroupMembersSheet: View {
                 confirming = .newLink
             } label: {
                 Text("Get a new link")
-                    .font(.label)
-                    .foregroundStyle(.ink)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .textAction()
             }
             .accessibilityHint("The old link stops working")
             .accessibilityIdentifier("group-new-link")
@@ -236,9 +234,7 @@ struct GroupMembersSheet: View {
     private func destructiveButton(_ title: String, id: String, action: @escaping () -> Void) -> some View {
         Button(role: .destructive, action: action) {
             Text(title)
-                .font(.label)
-                .foregroundStyle(.error)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .textAction(.destructive)
         }
         .accessibilityIdentifier(id)
     }

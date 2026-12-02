@@ -383,4 +383,19 @@ final class PlanSuggesterTests: XCTestCase {
             _ = suggester.suggestions(posts: posts, excluding: [], start: start, budget: 60, end: start.addingTimeInterval(4 * 3600))
         }
     }
+
+    // MARK: - Favorites (onboarding preferences)
+
+    @MainActor func testFavoritesAddAStopsWorthOfNudge() {
+        let plan = outcome([.coffee, .food, .outdoors], travelMinutes: 0)
+        let plain = PlanSuggester.score(plan, ageInDays: [5, 5, 5], budget: 60, alreadySpent: 0, id: "x")
+        let liked = PlanSuggester.score(plan, ageInDays: [5, 5, 5], budget: 60, alreadySpent: 0, id: "x", favorites: [.coffee, .outdoors])
+        XCTAssertEqual(liked.value - plain.value, 2 * PlanSuggester.favoriteStopWeight, accuracy: 0.0001)
+    }
+
+    @MainActor func testFavoritesNeverOutweighAThirdStop() {
+        let twoLiked = PlanSuggester.score(outcome([.coffee, .coffee], travelMinutes: 0), ageInDays: [5, 5], budget: 60, alreadySpent: 0, id: "a", favorites: [.coffee])
+        let threeOther = PlanSuggester.score(outcome([.food, .culture, .shopping], travelMinutes: 0), ageInDays: [5, 5, 5], budget: 60, alreadySpent: 0, id: "b", favorites: [.coffee])
+        XCTAssertLessThan(twoLiked, threeOther, "a nudge, not an override")
+    }
 }

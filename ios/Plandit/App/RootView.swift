@@ -8,6 +8,7 @@ struct RootView: View {
     @Environment(AppearanceSettings.self) private var appearance
     @Environment(SheetRouter.self) private var router
     @Environment(GroupPlanStore.self) private var groups: GroupPlanStore?
+    @Environment(FriendsModel.self) private var friends: FriendsModel?
     @Environment(GroupMessages.self) private var messages: GroupMessages?
     /// Your own plan or the group plan picked in Today: what the map shows and frames.
     @TodayContext private var today
@@ -39,6 +40,7 @@ struct RootView: View {
                 .environment(store)
                 .environment(router)
                 .environment(groups)
+                .environment(friends)
                 .environment(messages)
                 .preferredColorScheme(appearance.mode.colorScheme)
                 .presentationDetents(SheetDetent.all, selection: $detent)

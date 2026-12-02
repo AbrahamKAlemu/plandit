@@ -120,9 +120,7 @@ struct SavedPostDetailView: View {
                         withAnimation(.snappy) { store.removePost(post.id) }
                     } label: {
                         Text("Remove from saved")
-                            .font(.label)
-                            .foregroundStyle(.error)
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .textAction(.destructive)
                     }
                     .accessibilityIdentifier("remove-saved-place")
                 }
