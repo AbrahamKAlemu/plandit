@@ -133,8 +133,9 @@ final class TutorialFlowTests: XCTestCase {
         app.buttons["drink-matcha"].tap()
         XCTAssertTrue(app.buttons["prefer-food"].isSelected)
         XCTAssertTrue(app.buttons["drink-matcha"].isSelected)
+        // Budget comes first on the step, so the slider is on screen without scrolling.
         let slider = app.sliders["prefer-budget"]
-        UITestScrolling.scrollIntoView(slider, in: app)
+        XCTAssertTrue(waitUntilHittable(slider))
         slider.adjust(toNormalizedSliderPosition: 0.1)
         XCTAssertFalse((slider.value as? String ?? "").contains("$60"), "the slider moved: \(slider.value ?? "")")
         app.buttons["tutorial-preferences-continue"].tap()

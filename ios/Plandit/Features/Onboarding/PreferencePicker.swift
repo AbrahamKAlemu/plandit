@@ -15,30 +15,8 @@ struct PreferencePicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.lg) {
-            section("Places you like", detail: "Pick any. Plans from your saves lean toward these.") {
-                FlowLayout(spacing: Space.xs) {
-                    ForEach(PlaceCategory.allCases) { category in
-                        Chip(title: category.label, icon: category.icon, isSelected: categories.contains(category)) {
-                            toggle(category, in: &categories)
-                        }
-                        .accessibilityIdentifier("prefer-\(category.rawValue)")
-                    }
-                }
-            }
-
-            section("Drinks", detail: "Coffee, tea, matcha and boba count toward cafés; bars toward nightlife.") {
-                FlowLayout(spacing: Space.xs) {
-                    ForEach(Drink.allCases) { drink in
-                        Chip(title: drink.label, isSelected: drinks.contains(drink)) {
-                            toggle(drink, in: &drinks)
-                        }
-                        .accessibilityIdentifier("drink-\(drink.rawValue)")
-                    }
-                }
-            }
-
             if showsBudget {
-            section("Budget for a day", detail: "Per person. You can change it for any plan.") {
+            section("Budget for a day", detail: "Per person, including subway fares. You can change it for any plan.") {
                 VStack(alignment: .leading, spacing: Space.xs) {
                     Text(budget.wholeDollarsText)
                         .font(.pageHeading)
@@ -58,6 +36,28 @@ struct PreferencePicker: View {
                 }
             }
             }
+            section("Places you like", detail: "Pick any. Plans from your saves lean toward these.") {
+                FlowLayout(spacing: Space.xs) {
+                    ForEach(PlaceCategory.allCases) { category in
+                        Chip(title: category.label, icon: category.icon, isSelected: categories.contains(category)) {
+                            toggle(category, in: &categories)
+                        }
+                        .accessibilityIdentifier("prefer-\(category.rawValue)")
+                    }
+                }
+            }
+
+            section("Drinks", detail: "Pick any. Plandit uses these when it suggests stops.") {
+                FlowLayout(spacing: Space.xs) {
+                    ForEach(Drink.allCases) { drink in
+                        Chip(title: drink.label, isSelected: drinks.contains(drink)) {
+                            toggle(drink, in: &drinks)
+                        }
+                        .accessibilityIdentifier("drink-\(drink.rawValue)")
+                    }
+                }
+            }
+
         }
     }
 

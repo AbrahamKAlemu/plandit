@@ -20,6 +20,9 @@ struct FriendsScreen: View {
         .background(Color.canvas)
         .navigationTitle("Friends")
         .navigationBarTitleDisplayMode(.inline)
+        // Solid, so section titles don't show through the bar as the list scrolls under it.
+        .toolbarBackground(Color.canvas, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
     }
 }
 
@@ -113,7 +116,7 @@ private struct FriendsContent: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             SectionTitle("Invite friends")
             VStack(alignment: .leading, spacing: Space.sm) {
-                Text("Send your link. Whoever opens it in Plandit becomes your friend.")
+                Text("Send it only to people you know: anyone who opens it in Plandit becomes your friend. Make a new link to stop the old one.")
                     .font(.metadata)
                     .foregroundStyle(.inkMuted)
                 HStack(spacing: Space.sm) {
