@@ -48,9 +48,7 @@ struct TutorialUsernameView: View {
                 .disabled(isSaving || UsernameRules.problem(UsernameRules.clean(text)) != nil)
                 .accessibilityIdentifier("tutorial-username-continue")
                 Button("Skip for now", action: onNext)
-                    .font(.label)
-                    .foregroundStyle(.inkMuted)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .textAction(.quiet)
                     .accessibilityIdentifier("tutorial-username-skip")
             }
             .frame(maxWidth: ContentWidth.column)

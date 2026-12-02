@@ -81,9 +81,7 @@ struct StopCostSheet: View {
                         items = []
                     } label: {
                         Text("Use \(guide.source == .post ? "the post's price" : "the usual price") (\(guide.rangeText))")
-                            .font(.label)
-                            .foregroundStyle(.ink)
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .textAction()
                     }
                     .accessibilityIdentifier("reset-cost")
                 }
@@ -134,9 +132,7 @@ struct PostCostSheet: View {
                                     store.setUserCost(nil, forPost: postID)
                                 } label: {
                                     Text("Use \(guide.source == .post ? "the post's price" : "the usual price") (\(guide.rangeText))")
-                                        .font(.label)
-                                        .foregroundStyle(.ink)
-                                        .frame(maxWidth: .infinity, minHeight: 44)
+                                        .textAction()
                                 }
                             }
                         }

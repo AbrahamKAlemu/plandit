@@ -43,9 +43,7 @@ struct TutorialPreferencesView: View {
                 .buttonStyle(.primary)
                 .accessibilityIdentifier("tutorial-preferences-continue")
                 Button("Skip this", action: onNext)
-                    .font(.label)
-                    .foregroundStyle(.inkMuted)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .textAction(.quiet)
                     .accessibilityIdentifier("tutorial-preferences-skip")
             }
             .frame(maxWidth: ContentWidth.column)

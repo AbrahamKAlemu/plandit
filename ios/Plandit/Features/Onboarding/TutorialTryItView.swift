@@ -109,9 +109,7 @@ struct TutorialTryItView: View {
                     .accessibilityIdentifier("tutorial-save")
             }
             Button("Not now") { onDone(.later) }
-                .font(.label)
-                .foregroundStyle(.inkMuted)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .textAction(.quiet)
                 .accessibilityHint("The tour comes back next time you open Plandit")
                 .accessibilityIdentifier("tutorial-later")
         }
@@ -158,9 +156,7 @@ struct TutorialTryItView: View {
                 .buttonStyle(.primary)
                 .accessibilityIdentifier("tutorial-add-to-today")
                 Button("Not today") { onDone(.savedOnly) }
-                    .font(.label)
-                    .foregroundStyle(.inkMuted)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .textAction(.quiet)
                     .accessibilityHint("It stays in Saved")
                     .accessibilityIdentifier("tutorial-not-today")
             }

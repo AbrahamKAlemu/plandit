@@ -832,9 +832,7 @@ private struct FriendsAnswersView: View {
                     confirmsClose = true
                 } label: {
                     Text("Stop taking answers")
-                        .font(.label)
-                        .foregroundStyle(.error)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .textAction(.destructive)
                 }
                 .disabled(isWorking)
                 .accessibilityHint("Friends can't answer after this")
@@ -845,9 +843,7 @@ private struct FriendsAnswersView: View {
                 Task { await askAboutAnotherDay() }
             } label: {
                 Text("Ask about another day")
-                    .font(.label)
-                    .foregroundStyle(.ink)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .textAction()
             }
             .disabled(isWorking)
             // What happens is decided by the server's answer after the tap, so this holds either way.
