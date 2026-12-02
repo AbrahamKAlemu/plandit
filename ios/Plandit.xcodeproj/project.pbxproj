@@ -183,6 +183,7 @@
 		C908066BF19E5B751DF8EE77 /* TodaySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 130BEB57FE12B63F0783900B /* TodaySheet.swift */; };
 		CA123F96243E9291C1B3D846 /* MapViewport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DABB71B38BB71279BDBE8730 /* MapViewport.swift */; };
 		CA434D16E7D73F8FCB029171 /* SwapOptionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EE3DE6820F00E9D3834A6A2 /* SwapOptionsTests.swift */; };
+		CE1A9BF8911E167C4A644D43 /* TutorialTryItView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61A9844DBE6BB22DC2DDFEBD /* TutorialTryItView.swift */; };
 		CF41404254105771AFA6C382 /* Manrope-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D70C41725CF5E3CC2016BBEB /* Manrope-Regular.ttf */; };
 		CFA30F5350EC5C6CED55CCCB /* SyncCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C7E155DFE62F72D82A2958 /* SyncCoordinatorTests.swift */; };
 		D0042643FC621187A32463D4 /* ProfileEditScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E406CD266A29740D1E47C77 /* ProfileEditScreens.swift */; };
@@ -335,6 +336,7 @@
 		607D379D700BA35A0A7195C5 /* Manrope-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Manrope-Medium.ttf"; sourceTree = "<group>"; };
 		60A4DA11F1F0E9FCC8D420F6 /* GroupInputs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupInputs.swift; sourceTree = "<group>"; };
 		61164B0D62F9EF8F1A480E2C /* Plandit.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Plandit.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		61A9844DBE6BB22DC2DDFEBD /* TutorialTryItView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialTryItView.swift; sourceTree = "<group>"; };
 		634837C4E853C6B8E396996B /* PlaceCandidate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaceCandidate.swift; sourceTree = "<group>"; };
 		6383D13005E452B2C106CE2A /* PlanSharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanSharing.swift; sourceTree = "<group>"; };
 		6474A7DD8812B6D8B03AE5CF /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
@@ -503,6 +505,7 @@
 			children = (
 				E9AA4A543A742B0AFF702CD5 /* FirstRunTutorial.swift */,
 				40DE1EF691CCB2F9BA7DEFCD /* TutorialIllustration.swift */,
+				61A9844DBE6BB22DC2DDFEBD /* TutorialTryItView.swift */,
 				E199C158B266ABDD3CE2EE39 /* TutorialView.swift */,
 			);
 			path = Onboarding;
@@ -1146,6 +1149,7 @@
 				C908066BF19E5B751DF8EE77 /* TodaySheet.swift in Sources */,
 				51FD667350DBD3FECEB66BA0 /* TravelOptionsSheet.swift in Sources */,
 				DBE3621A8503BDBFB11F384B /* TutorialIllustration.swift in Sources */,
+				CE1A9BF8911E167C4A644D43 /* TutorialTryItView.swift in Sources */,
 				55BE31FEE41C8AECBC9CD1DB /* TutorialView.swift in Sources */,
 				90210A97112312A6C39ABA44 /* Typography.swift in Sources */,
 				C84DEDF183C5C9156D114D3C /* UndoBar.swift in Sources */,

@@ -89,7 +89,7 @@ private struct AccountGate: View {
                     .transition(.opacity)
             case .tutorial:
                 if let session {
-                    TutorialView { finishTutorial(userID: session.userID) }
+                    TutorialView(store: session.store) { finishTutorial($0, userID: session.userID) }
                         .transition(.opacity)
                 }
             case .app:
@@ -157,9 +157,22 @@ private struct AccountGate: View {
         session = next
     }
 
-    /// Skip, or Continue on the last page: remember it for this account on this phone, then the map.
-    private func finishTutorial(userID: String) {
-        tutorial.recordFinished(userID: userID)
+    /// The tutorial's last step ended. Saving a place finishes it for this account on this phone and
+    /// opens where that place is; "Not now" only closes it, so it comes back at the next launch.
+    private func finishTutorial(_ outcome: TutorialOutcome, userID: String) {
+        switch outcome {
+        case .addedToToday:
+            tutorial.recordFinished(userID: userID)
+            router.show(.today)
+        case .saved(let id):
+            tutorial.recordFinished(userID: userID)
+            router.showPost(id)
+        case .savedOnly:
+            tutorial.recordFinished(userID: userID)
+            router.show(.saved)
+        case .later:
+            break
+        }
         withAnimation(.easeInOut(duration: 0.25)) { showsTutorial = false }
     }
 

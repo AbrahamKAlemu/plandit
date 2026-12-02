@@ -28,11 +28,14 @@ nonisolated enum TutorialPage: Int, CaseIterable, Identifiable {
 }
 
 /// First-run tutorial (D-1), after the design draft: the logo and Skip on top, a card with a
-/// drawing over the title and subtitle, Continue at the bottom. Swipe or Continue moves forward;
-/// Skip on any page, or Continue on the last, finishes it.
+/// drawing over the title and subtitle, Continue at the bottom. Swipe or Continue moves forward.
+/// Skip on any page, or Continue on the last, goes to the last step: saving a first place
+/// (`TutorialTryItView`), which is what finishes the tutorial.
 struct TutorialView: View {
-    let onFinish: () -> Void
+    let store: PlanditStore
+    let onFinish: (TutorialOutcome) -> Void
     @State private var page: TutorialPage = .share
+    @State private var isTryingIt = false
     @State private var isTurning = false
     @AccessibilityFocusState private var focusedTitle: TutorialPage?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -40,6 +43,20 @@ struct TutorialView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if isTryingIt {
+                TutorialTryItView(store: store, onDone: onFinish)
+                    .transition(.opacity)
+            } else {
+                pages
+            }
+        }
+        .background(Color.canvas)
+        // VoiceOver starts on the page's title, which reads "Page N of 3", and follows each page change.
+        .onAppear { focusedTitle = page }
+        .onChange(of: page) { _, page in focusedTitle = page }
+    }
+
+    @ViewBuilder private var pages: some View {
             TabView(selection: $page) {
                 ForEach(TutorialPage.allCases) { page in
                     TutorialPageView(page: page, focusedTitle: $focusedTitle)
@@ -54,11 +71,6 @@ struct TutorialView: View {
                 .padding(.horizontal, Space.lg)
                 .padding(.top, Space.sm)
                 .padding(.bottom, Space.md)
-        }
-        .background(Color.canvas)
-        // VoiceOver starts on the page's title, which reads "Page N of 3", and follows each page change.
-        .onAppear { focusedTitle = page }
-        .onChange(of: page) { _, page in focusedTitle = page }
     }
 
     private var header: some View {
@@ -66,7 +78,8 @@ struct TutorialView: View {
             // The app's logo, read as "Plandit". It keeps its size at every text size, so it never crowds Skip.
             BrandLockup(markSize: 32)
             Spacer(minLength: Space.sm)
-            Button(action: onFinish) {
+            if !isTryingIt {
+            Button(action: tryIt) {
                 Text("Skip")
                     .font(.label)
                     .foregroundStyle(.ink)
@@ -78,17 +91,23 @@ struct TutorialView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityHint("Goes to the last step")
             .accessibilityIdentifier("tutorial-skip")
+            }
         }
         .frame(maxWidth: ContentWidth.column)
         .padding(.horizontal, Space.lg)
         .padding(.vertical, Space.xs)
     }
 
+    private func tryIt() {
+        withAnimation(reduceMotion ? nil : .snappy) { isTryingIt = true }
+    }
+
     private func advance() {
         // A second tap while the page turns would otherwise skip the next page unread.
         guard !isTurning else { return }
-        guard let next = page.next else { return onFinish() }
+        guard let next = page.next else { return tryIt() }
         isTurning = true
         withAnimation(reduceMotion ? nil : .snappy) { page = next }
         // The paged TabView slides in UIKit, out of reach of an animation's completion, so hold
