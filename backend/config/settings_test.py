@@ -29,7 +29,15 @@ SUPABASE_JWKS_URL = f"{SUPABASE_URL}/auth/v1/.well-known/jwks.json"
 SUPABASE_JWT_ISSUER = f"{SUPABASE_URL}/auth/v1"
 REST_FRAMEWORK = {  # noqa: F405
     **REST_FRAMEWORK,  # noqa: F405
-    "DEFAULT_THROTTLE_RATES": {"anon": None, "user": None, "waitlist": "3/min", "events": None, "metrics": None},
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": None,
+        "user": None,
+        "waitlist": "3/min",
+        "events": None,
+        "metrics": None,
+        "friend_search": None,
+        "friend_requests": None,
+    },
 }
 SUPABASE_SERVICE_ROLE_KEY = ""  # tests that exercise the Admin API set it with the `settings` fixture
 APPLE_TEAM_ID = ""  # same: tests that exercise Apple token revocation set these with the `settings` fixture
