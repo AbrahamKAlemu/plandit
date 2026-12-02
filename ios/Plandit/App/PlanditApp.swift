@@ -157,8 +157,8 @@ private struct AccountGate: View {
         session = next
     }
 
-    /// The tutorial's last step ended. Saving a place finishes it for this account on this phone and
-    /// opens where that place is; "Not now" only closes it, so it comes back at the next launch.
+    /// The tutorial's last step ended: it's finished for this account on this phone. Saving a place
+    /// opens where that place is; "Not now" opens the map (Today's empty state offers "Paste a link").
     private func finishTutorial(_ outcome: TutorialOutcome, userID: String) {
         switch outcome {
         case .addedToToday:
@@ -171,7 +171,7 @@ private struct AccountGate: View {
             tutorial.recordFinished(userID: userID)
             router.show(.saved)
         case .later:
-            break
+            tutorial.recordFinished(userID: userID)
         }
         withAnimation(.easeInOut(duration: 0.25)) { showsTutorial = false }
     }

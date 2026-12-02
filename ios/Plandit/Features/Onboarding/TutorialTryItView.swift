@@ -9,12 +9,13 @@ enum TutorialOutcome: Equatable {
     case saved(UUID)
     /// Saved a place and chose not to add it now: open Saved.
     case savedOnly
-    /// "Not now": the tutorial isn't finished and comes back at the next launch.
+    /// "Not now": the tutorial is done without a place saved (persona review: a student with no
+    /// saves shouldn't meet the tour again at every launch).
     case later
 }
 
 /// The tutorial's last step (D-1): one real action. Paste a link to a place, Plandit finds it, then
-/// add it to today's plan. The tutorial only counts as finished once a place is saved.
+/// add it to today's plan. "Not now" ends the tour too.
 struct TutorialTryItView: View {
     let store: PlanditStore
     let onDone: (TutorialOutcome) -> Void
@@ -110,7 +111,7 @@ struct TutorialTryItView: View {
             }
             Button("Not now") { onDone(.later) }
                 .textAction(.quiet)
-                .accessibilityHint("The tour comes back next time you open Plandit")
+                .accessibilityHint("You can save places later from Today or Saved")
                 .accessibilityIdentifier("tutorial-later")
         }
     }

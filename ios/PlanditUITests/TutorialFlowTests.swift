@@ -85,7 +85,7 @@ final class TutorialFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["plan-button"].waitForExistence(timeout: 5), "then the map")
     }
 
-    @MainActor func testSkipGoesToTheLastStepAndNotNowBringsTheTourBackNextLaunch() {
+    @MainActor func testSkipGoesToTheLastStepAndNotNowEndsTheTour() {
         let app = launch(["-resetTutorial", "-showTutorial"])
         let skip = app.buttons["tutorial-skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 10))
@@ -98,10 +98,11 @@ final class TutorialFlowTests: XCTestCase {
         app.buttons["tutorial-later"].tap()
         XCTAssertTrue(app.buttons["plan-button"].waitForExistence(timeout: 5), "Not now opens the map")
 
-        // Nothing saved yet, so the tour isn't finished: it comes back.
+        // Not now ends the tour, even with nothing saved: it doesn't come back.
         app.terminate()
         let relaunched = launch(["-showTutorial"])
-        XCTAssertTrue(relaunched.buttons["tutorial-skip"].waitForExistence(timeout: 10), "the tour comes back until a place is saved")
+        XCTAssertTrue(relaunched.buttons["plan-button"].waitForExistence(timeout: 10))
+        XCTAssertFalse(relaunched.buttons["tutorial-skip"].exists, "a relaunch doesn't repeat the tour")
     }
 
     @MainActor func testSavingAPlaceFinishesTheTourForGood() {
