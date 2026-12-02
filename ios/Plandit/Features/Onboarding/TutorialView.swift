@@ -29,13 +29,17 @@ nonisolated enum TutorialPage: Int, CaseIterable, Identifiable {
 
 /// First-run tutorial (D-1), after the design draft: the logo and Skip on top, a card with a
 /// drawing over the title and subtitle, Continue at the bottom. Swipe or Continue moves forward.
-/// Skip on any page, or Continue on the last, goes to the last step: saving a first place
-/// (`TutorialTryItView`), which is what finishes the tutorial.
+/// Skip on any page, or Continue on the last, goes to what the person likes
+/// (`TutorialPreferencesView`), then to saving a first place (`TutorialTryItView`), which is what
+/// finishes the tutorial.
 struct TutorialView: View {
     let store: PlanditStore
     let onFinish: (TutorialOutcome) -> Void
     @State private var page: TutorialPage = .share
-    @State private var isTryingIt = false
+    @State private var step: Step = .pages
+
+    /// The info pages, then what the person likes, then saving a first place.
+    private enum Step { case pages, preferences, tryIt }
     @State private var isTurning = false
     @AccessibilityFocusState private var focusedTitle: TutorialPage?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -43,11 +47,15 @@ struct TutorialView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            if isTryingIt {
+            switch step {
+            case .pages:
+                pages
+            case .preferences:
+                TutorialPreferencesView(store: store) { go(to: .tryIt) }
+                    .transition(.opacity)
+            case .tryIt:
                 TutorialTryItView(store: store, onDone: onFinish)
                     .transition(.opacity)
-            } else {
-                pages
             }
         }
         .background(Color.canvas)
@@ -78,8 +86,8 @@ struct TutorialView: View {
             // The app's logo, read as "Plandit". It keeps its size at every text size, so it never crowds Skip.
             BrandLockup(markSize: 32)
             Spacer(minLength: Space.sm)
-            if !isTryingIt {
-            Button(action: tryIt) {
+            if step == .pages {
+            Button { go(to: .preferences) } label: {
                 Text("Skip")
                     .font(.label)
                     .foregroundStyle(.ink)
@@ -91,7 +99,7 @@ struct TutorialView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Goes to the last step")
+            .accessibilityHint("Goes to the last steps")
             .accessibilityIdentifier("tutorial-skip")
             }
         }
@@ -100,14 +108,14 @@ struct TutorialView: View {
         .padding(.vertical, Space.xs)
     }
 
-    private func tryIt() {
-        withAnimation(reduceMotion ? nil : .snappy) { isTryingIt = true }
+    private func go(to next: Step) {
+        withAnimation(reduceMotion ? nil : .snappy) { step = next }
     }
 
     private func advance() {
         // A second tap while the page turns would otherwise skip the next page unread.
         guard !isTurning else { return }
-        guard let next = page.next else { return tryIt() }
+        guard let next = page.next else { return go(to: .preferences) }
         isTurning = true
         withAnimation(reduceMotion ? nil : .snappy) { page = next }
         // The paged TabView slides in UIKit, out of reach of an animation's completion, so hold

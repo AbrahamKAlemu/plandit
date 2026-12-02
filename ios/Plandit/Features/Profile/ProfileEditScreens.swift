@@ -51,6 +51,28 @@ struct BudgetScreen: View {
     }
 }
 
+/// Favorites: kinds of places and drinks, the same picker as the first-run tutorial. Saves on every
+/// change; plans from your saves lean toward them.
+struct FavoritesScreen: View {
+    @Environment(PlanditStore.self) private var store
+
+    var body: some View {
+        ScrollView {
+            PreferencePicker(
+                categories: Binding(get: { store.profile.favoriteCategories }, set: { value in store.updateProfile { $0.favoriteCategories = value } }),
+                drinks: Binding(get: { store.profile.favoriteDrinks }, set: { value in store.updateProfile { $0.favoriteDrinks = value } }),
+                budget: .constant(store.profile.defaultBudget),
+                showsBudget: false
+            )
+            .padding(Space.lg)
+        }
+        .scrollIndicators(.hidden)
+        .background(Color.canvas)
+        .navigationTitle("Favorites")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 /// Name: shown at the top of Profile. Accounts made with Apple and no shared name start empty.
 /// Saves on every change, so there's no Save button to miss (W-6).
 struct NameScreen: View {

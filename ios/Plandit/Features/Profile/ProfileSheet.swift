@@ -91,6 +91,8 @@ struct ProfileSheet: View {
                 Hairline().padding(.leading, 52)
                 preferenceRow(.wallet, "Default budget", "\(profile.defaultBudget.wholeDollarsText) per person") { BudgetScreen() }
                 Hairline().padding(.leading, 52)
+                preferenceRow(.coffee, "Favorites", Self.favoritesSummary(profile)) { FavoritesScreen() }
+                Hairline().padding(.leading, 52)
                 preferenceRow(.trainFront, "Preferred transportation", profile.travelModes) { TravelModesScreen() }
                 Hairline().padding(.leading, 52)
                 preferenceRow(.moon, "Appearance", appearance.mode.title) { AppearanceScreen() }
@@ -223,7 +225,14 @@ struct ProfileSheet: View {
         return AuthCopy.signedInWithApple
     }
 
-    private func preferenceRow<Destination: View>(
+    /// "Food, Coffee and 2 more" or "Not set".
+    static func favoritesSummary(_ profile: UserProfile) -> String {
+        let names = profile.favoriteCategories.map(\.label) + profile.favoriteDrinks.map(\.label)
+        guard !names.isEmpty else { return "Not set" }
+        return names.count <= 2 ? names.formatted(.list(type: .and)) : "\(names[0]), \(names[1]) and \(names.count - 2) more"
+    }
+
+        private func preferenceRow<Destination: View>(
         _ icon: Lucide, _ title: String, _ value: String, @ViewBuilder destination: @escaping () -> Destination
     ) -> some View {
         NavigationLink {

@@ -40,6 +40,8 @@ struct PlanSuggester {
     var groupSize = 2...4
     /// Only this many of the most recent saves are tried, so the work stays bounded (SP-17).
     var maxCandidates = 40
+    /// Kinds of places the person said they like (`UserProfile.likedCategories`).
+    var favorites: Set<PlaceCategory> = []
 
     /// A walk between stops is at most this long (SP-6), the same distance the planner walks.
     static let maxWalkMiles = 1.2
@@ -59,6 +61,8 @@ struct PlanSuggester {
     static let travelPerMinuteWeight = 0.5
     /// Added per dollar left in the budget.
     static let moneyLeftPerDollarWeight = 0.25
+    /// Added per stop of a kind the person said they like. A nudge: less than a third stop or a mix.
+    static let favoriteStopWeight = 10.0
 
     /// Compared in order: no save older than 90 days, then the weighted sum, then the lower id.
     /// `a < b` means `a` ranks below `b`.
@@ -139,7 +143,7 @@ struct PlanSuggester {
                 savedAt[postID].map { calendar.dateComponents([.day], from: calendar.startOfDay(for: $0), to: today).day ?? 0 } ?? 0
             }
             ranked.append((
-                Self.score(outcome, ageInDays: ages.map { max(0, $0) }, budget: budget, alreadySpent: alreadySpent, id: id),
+                Self.score(outcome, ageInDays: ages.map { max(0, $0) }, budget: budget, alreadySpent: alreadySpent, id: id, favorites: favorites),
                 PlanSuggestion(id: id, postIDs: postIDs, outcome: outcome, title: Self.title(for: outcome.stops))
             ))
         }
@@ -183,7 +187,10 @@ struct PlanSuggester {
     }
 
     /// How good a plan is (see the weights above). `ageInDays` has one entry per stop.
-    static func score(_ outcome: DayPlanner.Outcome, ageInDays: [Int], budget: Double, alreadySpent: Double, id: String) -> Score {
+    static func score(
+        _ outcome: DayPlanner.Outcome, ageInDays: [Int], budget: Double, alreadySpent: Double, id: String,
+        favorites: Set<PlaceCategory> = []
+    ) -> Score {
         let stops = outcome.stops.count
         let hasFood = outcome.stops.contains { $0.place.category.isFood }
         let hasOther = outcome.stops.contains { !$0.place.category.isFood }
@@ -193,6 +200,7 @@ struct PlanSuggester {
         value -= agePerDayWeight * averageAge
         value -= travelPerMinuteWeight * Double(outcome.travelMinutes)
         value += moneyLeftPerDollarWeight * (budget - alreadySpent - outcome.cost)
+        value += favoriteStopWeight * Double(outcome.stops.filter { favorites.contains($0.place.category) }.count)
         return Score(hasOldSave: ageInDays.contains { $0 > oldSaveDays }, value: value, id: id)
     }
 

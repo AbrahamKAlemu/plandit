@@ -47,8 +47,22 @@ final class TutorialFlowTests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.35)
     }
 
-    /// The last step is on screen: "Save your first place", with a link field.
+    /// The step before the last: "What do you like?", with the picker.
+    @MainActor private func waitForPreferences(_ app: XCUIApplication) {
+        XCTAssertTrue(app.staticTexts["tutorial-preferences-title"].waitForExistence(timeout: 5), "what do you like?")
+        XCTAssertTrue(app.buttons["prefer-food"].exists)
+        XCTAssertTrue(app.buttons["drink-matcha"].exists)
+    }
+
+    /// Passes "What do you like?" with Skip this, then waits for the last step.
     @MainActor private func waitForTryIt(_ app: XCUIApplication) {
+        waitForPreferences(app)
+        app.buttons["tutorial-preferences-skip"].tap()
+        waitForSaveStep(app)
+    }
+
+    /// The last step is on screen: "Save your first place", with a link field.
+    @MainActor private func waitForSaveStep(_ app: XCUIApplication) {
         XCTAssertTrue(app.staticTexts["tutorial-try-title"].waitForExistence(timeout: 5), "the last step: save a place")
         XCTAssertEqual(app.staticTexts["tutorial-try-title"].label, "Save your first place")
         XCTAssertTrue(app.textFields["tutorial-link"].exists)
@@ -105,6 +119,42 @@ final class TutorialFlowTests: XCTestCase {
         let relaunched = launch(["-showTutorial"])
         XCTAssertTrue(relaunched.buttons["plan-button"].waitForExistence(timeout: 10))
         XCTAssertFalse(relaunched.buttons["tutorial-skip"].exists, "a relaunch never repeats the tutorial")
+    }
+
+    @MainActor func testPickingFavoritesSavesThemToTheProfile() {
+        let app = launch(["-resetTutorial", "-showTutorial", "-resetData", "-startDetent", "large"])
+        let skip = app.buttons["tutorial-skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitUntilHittable(skip))
+        skip.tap()
+        waitForPreferences(app)
+
+        app.buttons["prefer-food"].tap()
+        app.buttons["drink-matcha"].tap()
+        XCTAssertTrue(app.buttons["prefer-food"].isSelected)
+        XCTAssertTrue(app.buttons["drink-matcha"].isSelected)
+        let slider = app.sliders["prefer-budget"]
+        UITestScrolling.scrollIntoView(slider, in: app)
+        slider.adjust(toNormalizedSliderPosition: 0.1)
+        XCTAssertFalse((slider.value as? String ?? "").contains("$60"), "the slider moved: \(slider.value ?? "")")
+        app.buttons["tutorial-preferences-continue"].tap()
+        waitForSaveStep(app)
+        app.buttons["tutorial-later"].tap()
+
+        XCTAssertTrue(app.buttons["plan-button"].waitForExistence(timeout: 5))
+        app.buttons["Profile"].firstMatch.tap()
+        let favorites = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Favorites'")).firstMatch
+        XCTAssertTrue(favorites.waitForExistence(timeout: 5))
+        UITestScrolling.scrollIntoView(favorites, in: app)
+        XCTAssertTrue(favorites.label.contains("Food and Matcha"), favorites.label)
+        let budget = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Default budget'")).firstMatch
+        XCTAssertFalse(budget.label.contains("$60"), "the slider changed the budget: \(budget.label)")
+
+        // Favorites can be changed later in Profile.
+        favorites.tap()
+        XCTAssertTrue(app.navigationBars["Favorites"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["prefer-food"].isSelected)
+        XCTAssertFalse(app.sliders["prefer-budget"].exists, "budget has its own row in Profile")
     }
 
     @MainActor func testSkipOnTheLastPageGoesToTheLastStep() {
