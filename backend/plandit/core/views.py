@@ -26,7 +26,7 @@ from plandit.shares.models import SharedPlan
 from plandit.shares.views import _hold_owner
 
 from . import apple_signin, supabase_admin
-from .metrics import DEFAULT_DAYS, MAX_DAYS, MIN_DAYS, compute_metrics, iso_utc
+from .metrics import DEFAULT_DAYS, MAX_DAYS, MIN_DAYS, compute_metrics, iso_utc, signup_count
 from .models import ActivityEvent, ActivityEventName, AppSnapshot, DeletedAccount, Profile
 from .serializers import ActivityEventSerializer, ProfileSerializer
 from .stats import compute_stats
@@ -346,6 +346,19 @@ class EventsView(APIView):
         return Response({"name": name, "occurred_at": iso_utc(occurred_at)}, status=status.HTTP_201_CREATED)
 
 
+def _check_metrics_access(request) -> None:
+    """The metrics endpoints are public unless METRICS_PUBLIC is off; then they need the
+    METRICS_API_KEY secret, and with no secret set they're off."""
+    if settings.METRICS_PUBLIC:
+        return
+    expected = settings.METRICS_API_KEY
+    if not expected:
+        raise NotFound()
+    provided = request.headers.get("X-Metrics-Key") or request.query_params.get("key") or ""
+    if not hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8")):
+        raise PermissionDenied("Invalid metrics key.")
+
+
 class MetricsView(APIView):
     """GET /api/metrics/?days=30 for the course staff. Counts only. Public unless METRICS_PUBLIC is
     off; then it needs the METRICS_API_KEY secret instead of a JWT."""
@@ -356,13 +369,7 @@ class MetricsView(APIView):
     throttle_scope = "metrics"
 
     def get(self, request):
-        if not settings.METRICS_PUBLIC:
-            expected = settings.METRICS_API_KEY
-            if not expected:
-                raise NotFound()
-            provided = request.headers.get("X-Metrics-Key") or request.query_params.get("key") or ""
-            if not hmac.compare_digest(provided.encode("utf-8"), expected.encode("utf-8")):
-                raise PermissionDenied("Invalid metrics key.")
+        _check_metrics_access(request)
         raw_days = request.query_params.get("days", str(DEFAULT_DAYS))
         try:
             days = int(raw_days)
@@ -371,3 +378,17 @@ class MetricsView(APIView):
         if not MIN_DAYS <= days <= MAX_DAYS:
             raise ValidationError({"days": [f"Must be an integer from {MIN_DAYS} to {MAX_DAYS}."]})
         return Response(compute_metrics(days))
+
+
+class SignupCountView(APIView):
+    """GET /api/metrics/signups/: only the number of accounts, for the course staff. Same access
+    rules as /api/metrics/."""
+
+    authentication_classes: list = []
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "metrics"
+
+    def get(self, request):
+        _check_metrics_access(request)
+        return Response({"signups": signup_count()})

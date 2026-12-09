@@ -102,6 +102,15 @@ def _group_plan_totals() -> dict:
     }
 
 
+def _signups():
+    """Accounts made with email or Apple that opened the app at least once."""
+    return Profile.objects.filter(is_anonymous=False, signed_up_at__isnull=False)
+
+
+def signup_count() -> int:
+    return _signups().count()
+
+
 def compute_metrics(days: int = DEFAULT_DAYS) -> dict:
     now = timezone.now()
     today = timezone.localdate(now)
@@ -109,7 +118,7 @@ def compute_metrics(days: int = DEFAULT_DAYS) -> dict:
     first_day = today - timedelta(days=days - 1)
     window_start = _local_midnight(first_day)
 
-    signups = Profile.objects.filter(is_anonymous=False, signed_up_at__isnull=False)
+    signups = _signups()
     signup_total = signups.count()
     real_user_total = signups.filter(activated_at__isnull=False).count()
     events = ActivityEvent.objects.filter(profile__is_anonymous=False)

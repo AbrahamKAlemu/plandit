@@ -438,3 +438,29 @@ def test_met_1_group_plan_counts_without_names(api_client, metrics_key):
     ) == (3, 2, 5, 1.7)
     text = json.dumps(get(api_client).json())
     assert "Bartholomew" not in text and "columbia.edu" not in text
+
+
+def test_signup_count_returns_only_the_number_of_accounts(api_client, metrics_key):
+    now = timezone.now()
+    make_profile(email="a@example.com", signed_up_at=now)
+    make_profile(email="b@example.com", signed_up_at=now, activated_at=now)
+    make_profile(is_anonymous=True)
+    make_profile(email="c@example.com")  # never opened the app: not counted
+
+    response = api_client.get("/api/metrics/signups/", HTTP_X_METRICS_KEY=KEY)
+
+    assert response.status_code == 200
+    assert response.json() == {"signups": 2}
+
+
+def test_signup_count_follows_the_metrics_access_rules(api_client, settings):
+    settings.METRICS_PUBLIC = False
+    settings.METRICS_API_KEY = ""
+    assert api_client.get("/api/metrics/signups/").status_code == 404
+    settings.METRICS_API_KEY = KEY
+    assert api_client.get("/api/metrics/signups/").status_code == 403
+    assert api_client.get("/api/metrics/signups/", HTTP_X_METRICS_KEY="nope").status_code == 403
+    assert api_client.get("/api/metrics/signups/", {"key": KEY}).status_code == 200
+    settings.METRICS_PUBLIC = True
+    settings.METRICS_API_KEY = ""
+    assert api_client.get("/api/metrics/signups/").json() == {"signups": 0}

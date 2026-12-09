@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import EventsView, HealthView, MetricsView, MeView, SnapshotView, StatsView
+from .views import EventsView, HealthView, MetricsView, MeView, SignupCountView, SnapshotView, StatsView
 
 urlpatterns = [
     path("health/", HealthView.as_view(), name="health"),
@@ -9,4 +9,5 @@ urlpatterns = [
     path("me/snapshot/", SnapshotView.as_view(), name="me-snapshot"),
     path("me/events/", EventsView.as_view(), name="me-events"),
     path("metrics/", MetricsView.as_view(), name="metrics"),
+    path("metrics/signups/", SignupCountView.as_view(), name="metrics-signups"),
 ]
